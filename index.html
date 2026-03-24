@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeKey — Prep Flow</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700,800,900&display=swap" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: {} }
+    }
+  </script>
+  <style>
+    body {
+      margin: 0;
+      background: #f6f5f4;
+      font-family: 'Switzer', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const SCREENS = ["intro", "situation", "assessment", "analysis", "checklist"];
+    const SCREEN_LABELS = {
+      intro: "Overview", situation: "Your Situation", assessment: "Home Condition",
+      analysis: "Analyzing", checklist: "Action Checklist",
+    };
+
+    const Check = () => (
+      <svg viewBox="0 0 20 20" fill="currentColor" className="w-3 h-3">
+        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+      </svg>
+    );
+    const Arrow = () => (
+      <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+        <path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" />
+      </svg>
+    );
+
+    function ProgressBar({ current }) {
+      const steps = SCREENS.filter(s => s !== "intro" && s !== "analysis");
+      const labels = { situation: "Situation", assessment: "Home", checklist: "Checklist" };
+      const activeIdx = steps.indexOf(current);
+      return (
+        <div className="flex items-center gap-0">
+          {steps.map((s, i) => {
+            const past = i < activeIdx, active = i === activeIdx;
+            return (
+              <div key={s} className="flex items-center flex-1">
+                <div className="flex flex-col items-center flex-1">
+                  <div className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-all ${past ? "bg-slate-900 border-slate-900 text-white" : active ? "bg-white border-slate-900 text-slate-900" : "bg-white border-slate-200 text-slate-300"}`}>
+                    {past ? <Check /> : <span>{i + 1}</span>}
+                  </div>
+                  <span className={`text-xs mt-0.5 font-medium transition-all ${active ? "text-slate-800" : past ? "text-slate-500" : "text-slate-300"}`}>{labels[s]}</span>
+                </div>
+                {i < steps.length - 1 && <div className={`h-px flex-1 mb-3 transition-all ${past ? "bg-slate-400" : "bg-slate-200"}`} />}
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    function ContinueBtn({ onClick, disabled, label = "Continue" }) {
+      return (
+        <button onClick={onClick} disabled={disabled}
+          className="w-full mt-6 bg-slate-900 text-white text-sm font-semibold py-4 rounded-lg flex items-center justify-center gap-2 hover:bg-slate-800 transition-colors disabled:opacity-35 disabled:cursor-not-allowed shrink-0">
+          {label}
+        </button>
+      );
+    }
+
+    function Divider({ label }) {
+      return (
+        <div className="flex items-center gap-3 my-5">
+          <div className="flex-1 h-px bg-slate-100" />
+          <span className="text-xs font-bold text-slate-400 uppercase tracking-widest shrink-0">{label}</span>
+          <div className="flex-1 h-px bg-slate-100" />
+        </div>
+      );
+    }
+
+    function TapTile({ selected, onClick, icon, label, sub }) {
+      return (
+        <button onClick={onClick}
+          className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 transition-all text-center px-2 py-3 ${selected ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-slate-400"}`}>
+          <span className="text-2xl leading-none">{icon}</span>
+          <p className={`text-xs font-bold leading-tight ${selected ? "text-white" : "text-slate-800"}`}>{label}</p>
+          {sub && <p className={`text-xs leading-tight ${selected ? "text-slate-300" : "text-slate-400"}`}>{sub}</p>}
+        </button>
+      );
+    }
+
+    function MiniTile({ selected, onClick, label, sub }) {
+      return (
+        <button onClick={onClick}
+          className={`flex-1 flex flex-col items-center justify-center rounded-xl border-2 py-3 px-1 transition-all text-center ${selected ? "border-slate-900 bg-slate-900" : "border-slate-200 bg-white hover:border-slate-400"}`}>
+          <p className={`text-sm font-bold leading-tight ${selected ? "text-white" : "text-slate-800"}`}>{label}</p>
+          {sub && <p className={`text-xs mt-0.5 ${selected ? "text-slate-300" : "text-slate-400"}`}>{sub}</p>}
+        </button>
+      );
+    }
+
+    function IntroScreen({ onNext }) {
+      return (
+        <div className="flex flex-col h-full">
+          <div className="flex-1">
+            <div className="flex justify-center mb-6">
+              <div className="w-28 h-28 rounded-3xl bg-slate-100 flex items-center justify-center">
+                <svg viewBox="0 0 80 80" className="w-20 h-20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  {/* House */}
+                  <path d="M40 14L14 34v32h16V48h20v18h16V34L40 14z" fill="#dbeafe" stroke="#1e40af" strokeWidth="2.5" strokeLinejoin="round"/>
+                  {/* Roof ridge */}
+                  <path d="M40 14L14 34" stroke="#1e40af" strokeWidth="2.5" strokeLinecap="round"/>
+                  <path d="M40 14L66 34" stroke="#1e40af" strokeWidth="2.5" strokeLinecap="round"/>
+                  {/* Door */}
+                  <rect x="32" y="48" width="16" height="18" rx="2" fill="#1e40af" opacity="0.2" stroke="#1e40af" strokeWidth="2"/>
+                  {/* Wrench */}
+                  <circle cx="58" cy="22" r="10" fill="#1e40af"/>
+                  <path d="M54 26l8-8M55 19a3 3 0 014 4" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+                  <circle cx="57" cy="25" r="1.5" fill="white"/>
+                </svg>
+              </div>
+            </div>
+            <h1 className="text-3xl font-bold text-slate-900 leading-tight mb-3 text-center">Get your home repair checklist</h1>
+            <p className="text-slate-500 text-sm leading-relaxed mb-6 text-center">
+              Buyers make decisions emotionally — and justify them with inspection reports. HomeKey identifies what to fix, what to document, and what to skip entirely.
+            </p>
+            <p className="text-xs text-slate-400 text-center">⏱ About 3 minutes</p>
+          </div>
+          <ContinueBtn onClick={onNext} label="Create repair checklist" />
+        </div>
+      );
+    }
+
+    function SituationScreen({ onNext, data, setData }) {
+      const set = k => v => setData(prev => ({ ...prev, [k]: v }));
+      const filled = data.goal && data.timeline && data.budget && data.occupancy;
+      const answered = [data.goal, data.timeline, data.budget, data.occupancy].filter(Boolean).length;
+      return (
+        <div className="flex flex-col h-full">
+          <div className="flex-1">
+            <div className="mb-4">
+              <div className="flex justify-between items-center mb-1.5">
+                <span className="text-xs text-slate-400">1 of 2</span>
+              </div>
+              <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
+                <div className="h-full bg-slate-900 rounded-full" style={{ width: "50%" }} />
+              </div>
+            </div>
+            <h2 className="text-2xl font-bold text-slate-900 mb-5">Your Goals</h2>
+
+            <div className="mb-6">
+              <p className="text-sm font-semibold text-slate-800 mb-2.5">What matters most to you?</p>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { value: "price", icon: "📈", label: "Max price", sub: "Invest to get top dollar" },
+                  { value: "speed", icon: "⚡", label: "Sell fast", sub: "Close quickly" },
+                  { value: "ease", icon: "🤲", label: "Minimal effort", sub: "Sell mostly as-is" },
+                  { value: "balanced", icon: "⚖️", label: "Balanced", sub: "Fair return, fair effort" },
+                ].map(o => (
+                  <TapTile key={o.value} selected={data.goal === o.value} onClick={() => set("goal")(o.value)} icon={o.icon} label={o.label} sub={o.sub} />
+                ))}
+              </div>
+            </div>
+
+            <div className="mb-6">
+              <p className="text-sm font-semibold text-slate-800 mb-2.5">When do you plan to list?</p>
+              <div className="flex gap-2">
+                {[
+                  { value: "u30", label: "<30", sub: "days" },
+                  { value: "1-2", label: "1–2", sub: "months" },
+                  { value: "2-4", label: "2–4", sub: "months" },
+                  { value: "4+", label: "4+", sub: "months" },
+                ].map(o => (
+                  <MiniTile key={o.value} selected={data.timeline === o.value} onClick={() => set("timeline")(o.value)} label={o.label} sub={o.sub} />
+                ))}
+              </div>
+            </div>
+
+            <div className="mb-6">
+              <p className="text-sm font-semibold text-slate-800 mb-1">Prep budget?</p>
+              <p className="text-xs text-slate-400 mb-2.5">If tight, we'll separate what to fix from what to price around</p>
+              <div className="border border-slate-200 rounded-xl overflow-hidden">
+                {[
+                  { value: "u5k", label: "Under $5k", bar: 1 },
+                  { value: "5-15", label: "$5k – $15k", bar: 2 },
+                  { value: "15-30", label: "$15k – $30k", bar: 3 },
+                  { value: "30+", label: "$30k+", bar: 4 },
+                  { value: "idk", label: "Not sure yet", bar: 0 },
+                ].map((o, idx, arr) => {
+                  const sel = data.budget === o.value;
+                  return (
+                    <button key={o.value} onClick={() => set("budget")(o.value)}
+                      className={`w-full flex items-center gap-3 px-4 py-2.5 transition-colors ${idx < arr.length - 1 ? "border-b border-slate-100" : ""} ${sel ? "bg-slate-900" : "bg-white hover:bg-slate-50"}`}>
+                      <div className="flex items-end gap-0.5 shrink-0 w-8 h-5">
+                        {[1, 2, 3, 4].map(n => (
+                          <div key={n} className={`flex-1 rounded-sm transition-all ${o.bar === 0 ? (sel ? "bg-slate-500" : "bg-slate-200") : n <= o.bar ? "bg-amber-400" : (sel ? "bg-slate-700" : "bg-slate-200")}`}
+                            style={{ height: `${n * 5}px` }} />
+                        ))}
+                      </div>
+                      <span className={`text-sm font-medium flex-1 text-left ${sel ? "text-white" : "text-slate-700"}`}>{o.label}</span>
+                      <div className={`w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center transition-all ${sel ? "border-white bg-white" : "border-slate-300"}`}>
+                        {sel && <div className="w-2 h-2 rounded-full bg-slate-900" />}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mb-2">
+              <p className="text-sm font-semibold text-slate-800 mb-2.5">When you sell will your home be...</p>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { value: "occupied", icon: "🏠", label: "Lived in" },
+                  { value: "vacant", icon: "🔑", label: "Vacant" },
+                  { value: "tenant", icon: "👤", label: "Tenanted" },
+                ].map(o => (
+                  <TapTile key={o.value} selected={data.occupancy === o.value} onClick={() => set("occupancy")(o.value)} icon={o.icon} label={o.label} />
+                ))}
+              </div>
+            </div>
+          </div>
+          <ContinueBtn onClick={onNext} />
+        </div>
+      );
+    }
+
+    const ROOMS = ["Kitchen", "Primary Bedroom", "Primary Bath", "Living Room", "Additional Beds/Baths", "Laundry / Garage"];
+    const CONDITION_COLOR = {
+      Good: { pill: "bg-emerald-500 text-white border-emerald-500", ring: "ring-emerald-200" },
+      Fair: { pill: "bg-amber-400 text-white border-amber-400", ring: "ring-amber-200" },
+      "Needs Work": { pill: "bg-red-400 text-white border-red-400", ring: "ring-red-200" },
+    };
+    const INSPECTION_ISSUES = [
+      { id: "roof", icon: "🏚️", label: "Roof", sub: "Missing shingles, soft spots, or leak" },
+      { id: "plumbing", icon: "💧", label: "Plumbing", sub: "Leaks or water stains anywhere" },
+      { id: "hvac", icon: "🌡️", label: "HVAC", sub: "Needs service or near end of life" },
+      { id: "electrical", icon: "⚡", label: "Electrical", sub: "Concerns or outdated panel" },
+    ];
+    const MAINTENANCE_ISSUES = [
+      { id: "handles", icon: "🚪", label: "Door handles", sub: "Loose or stiff" },
+      { id: "trim", icon: "🎨", label: "Exterior trim", sub: "Peeling or cracked" },
+      { id: "hinges", icon: "🗄️", label: "Cabinets", sub: "Broken hinges or sticking drawers" },
+      { id: "screens", icon: "🪟", label: "Screens", sub: "Missing or torn" },
+      { id: "outlets", icon: "🔌", label: "Outlets", sub: "Cracked covers or plates" },
+    ];
+
+    function AssessmentScreen({ onNext, rooms, setRooms, issues, setIssues, paintColors, setPaintColors }) {
+      const ratedCount = Object.keys(rooms).length;
+      const canContinue = ratedCount >= 3;
+      const toggleIssue = id => setIssues(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
+      return (
+        <div className="flex flex-col h-full">
+          <div className="flex-1">
+            <div className="mb-4">
+              <div className="flex justify-between items-center mb-1.5">
+                <span className="text-xs text-slate-400">2 of 2</span>
+              </div>
+              <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
+                <div className="h-full bg-slate-900 rounded-full" style={{ width: "100%" }} />
+              </div>
+            </div>
+            <h2 className="text-2xl font-bold text-slate-900 mb-1">Home Condition</h2>
+            <p className="text-slate-400 text-sm mb-5">Rate each area, then flag any known issues. Be honest — this drives the quality of your plan.</p>
+
+            <div className="mb-1">
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-sm font-semibold text-slate-800">Room condition</p>
+                <span className="text-xs text-slate-400">{ratedCount}/{ROOMS.length} rated</span>
+              </div>
+              <div className="grid grid-cols-4 gap-1 mb-1 px-1">
+                <div className="col-span-1" />
+                {["Good", "Fair", "Needs Work"].map(l => (
+                  <p key={l} className="text-center text-xs font-medium text-slate-400">{l}</p>
+                ))}
+              </div>
+              <div className="border border-slate-200 rounded-xl overflow-hidden">
+                {ROOMS.map((room, idx) => {
+                  const cond = rooms[room];
+                  return (
+                    <div key={room} className={`grid grid-cols-4 gap-1 items-center px-3 py-2.5 ${idx < ROOMS.length - 1 ? "border-b border-slate-100" : ""} ${cond ? "bg-slate-50" : "bg-white"}`}>
+                      <p className="text-xs font-medium text-slate-700 leading-tight col-span-1 pr-1">{room}</p>
+                      {["Good", "Fair", "Needs Work"].map(level => {
+                        const sel = cond === level;
+                        const cfg = CONDITION_COLOR[level];
+                        return (
+                          <div key={level} className="flex justify-center">
+                            <button onClick={() => setRooms(prev => ({ ...prev, [room]: level }))}
+                              className={`w-7 h-7 rounded-full border-2 flex items-center justify-center transition-all ${sel ? `${cfg.pill} ring-2 ${cfg.ring}` : "border-slate-200 bg-white hover:border-slate-400"}`}>
+                              {sel && <Check />}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <Divider label="Known Issues" />
+
+            <div className="mb-5">
+              <div className="flex items-baseline justify-between mb-1">
+                <p className="text-sm font-semibold text-slate-800">Inspection risk</p>
+                {issues.filter(i => INSPECTION_ISSUES.find(x => x.id === i)).length > 0 && (
+                  <span className="text-xs font-semibold text-slate-500">{issues.filter(i => INSPECTION_ISSUES.find(x => x.id === i)).length} flagged</span>
+                )}
+              </div>
+              <p className="text-xs text-slate-400 mb-3 leading-relaxed">Tap anything that applies. These get flagged by inspectors and can renegotiate — or kill — your deal.</p>
+              <div className="grid grid-cols-2 gap-2">
+                {INSPECTION_ISSUES.map(item => {
+                  const sel = issues.includes(item.id);
+                  return (
+                    <button key={item.id} onClick={() => toggleIssue(item.id)}
+                      className={`flex flex-col items-center text-center gap-1.5 rounded-xl border-2 py-4 px-3 transition-all ${sel ? "border-slate-900 bg-slate-900" : "border-slate-200 bg-white hover:border-slate-300"}`}>
+                      <span className="text-2xl leading-none">{item.icon}</span>
+                      <p className={`text-xs font-bold leading-tight ${sel ? "text-white" : "text-slate-800"}`}>{item.label}</p>
+                      <p className={`text-xs leading-tight ${sel ? "text-slate-300" : "text-slate-400"}`}>{item.sub}</p>
+                      <div className={`mt-1 w-4 h-4 rounded-full border-2 flex items-center justify-center transition-all ${sel ? "border-white bg-white text-slate-900" : "border-slate-200"}`}>
+                        {sel && <Check />}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mb-6">
+              <div className="flex items-baseline justify-between mb-1">
+                <p className="text-sm font-semibold text-slate-800">Deferred maintenance</p>
+                {issues.filter(i => MAINTENANCE_ISSUES.find(x => x.id === i)).length > 0 && (
+                  <span className="text-xs font-semibold text-amber-600">{issues.filter(i => MAINTENANCE_ISSUES.find(x => x.id === i)).length} flagged</span>
+                )}
+              </div>
+              <p className="text-xs text-slate-400 mb-3 leading-relaxed">Small things that signal the home hasn't been cared for. Buyers notice all of these.</p>
+              <div className="border border-slate-200 rounded-xl overflow-hidden">
+                <div className="grid grid-cols-5 border-b border-slate-200 bg-slate-50">
+                  <div className="col-span-3 px-3 py-2"><p className="text-xs font-semibold text-slate-500">Item</p></div>
+                  <div className="col-span-1 flex items-center justify-center py-2"><p className="text-xs font-semibold text-amber-600 text-center leading-tight">Needs<br />Fixing</p></div>
+                  <div className="col-span-1 flex items-center justify-center py-2"><p className="text-xs font-semibold text-slate-400 text-center leading-tight">All<br />good</p></div>
+                </div>
+                {MAINTENANCE_ISSUES.map((item, idx) => {
+                  const flagged = issues.includes(item.id);
+                  const good = issues.includes(item.id + "_good");
+                  const isLast = idx === MAINTENANCE_ISSUES.length - 1;
+                  const toggleGood = () => setIssues(prev => {
+                    const without = prev.filter(i => i !== item.id && i !== item.id + "_good");
+                    return good ? without : [...without, item.id + "_good"];
+                  });
+                  return (
+                    <div key={item.id} className={`grid grid-cols-5 items-center ${!isLast ? "border-b border-slate-100" : ""} ${flagged ? "bg-amber-50" : good ? "bg-emerald-50" : "bg-white"}`}>
+                      <div className="col-span-3 flex items-center gap-2.5 px-3 py-3">
+                        <span className="text-lg leading-none">{item.icon}</span>
+                        <div>
+                          <p className="text-xs font-semibold text-slate-800 leading-tight">{item.label}</p>
+                          <p className="text-xs text-slate-400 leading-tight mt-0.5">{item.sub}</p>
+                        </div>
+                      </div>
+                      <div className="col-span-1 flex items-center justify-center py-3">
+                        <button onClick={() => toggleIssue(item.id)}
+                          className={`w-8 h-8 rounded-full border-2 flex items-center justify-center transition-all ${flagged ? "border-amber-400 bg-amber-400 text-white" : "border-slate-200 bg-white hover:border-amber-300"}`}>
+                          {flagged && <Check />}
+                        </button>
+                      </div>
+                      <div className="col-span-1 flex items-center justify-center py-3">
+                        <button onClick={toggleGood}
+                          className={`w-8 h-8 rounded-full border-2 flex items-center justify-center transition-all ${good ? "border-emerald-400 bg-emerald-400 text-white" : "border-slate-200 bg-white hover:border-emerald-300"}`}>
+                          {good && <Check />}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="mb-6">
+              <p className="text-sm font-semibold text-slate-800 mb-2.5">Are any rooms painted in bold, dark, or highly personal colors?</p>
+              <div className="flex gap-2">
+                {[{ value: "yes", label: "Yes" }, { value: "no", label: "No" }].map(o => (
+                  <MiniTile key={o.value} selected={paintColors === o.value} onClick={() => setPaintColors(o.value)} label={o.label} />
+                ))}
+              </div>
+            </div>
+          </div>
+          <ContinueBtn onClick={onNext} label="Generate Repair Checklist" />
+        </div>
+      );
+    }
+
+    function AnalysisScreen({ onNext }) {
+      const [step, setStep] = useState(0);
+      const steps = ["Reviewing your goals and timeline…", "Assessing room-by-room conditions…", "Evaluating inspection risk…", "Flagging deferred maintenance…", "Modeling cost vs. value impact…", "Building your prioritized prep plan…"];
+      useEffect(() => {
+        const timers = steps.map((_, i) => setTimeout(() => setStep(i), i * 700));
+        const done = setTimeout(onNext, steps.length * 700 + 800);
+        return () => { timers.forEach(clearTimeout); clearTimeout(done); };
+      }, []);
+      const pct = Math.round(((step + 1) / steps.length) * 100);
+      return (
+        <div className="flex flex-col h-full items-center justify-center text-center px-4">
+          <div className="relative w-20 h-20 mb-8">
+            <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="34" fill="none" stroke="#e7e5e4" strokeWidth="5" />
+              <circle cx="40" cy="40" r="34" fill="none" stroke="#f59e0b" strokeWidth="5"
+                strokeDasharray={`${2 * Math.PI * 34}`}
+                strokeDashoffset={`${2 * Math.PI * 34 * (1 - pct / 100)}`}
+                strokeLinecap="round" style={{ transition: "stroke-dashoffset 0.7s" }} />
+            </svg>
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="text-xs font-bold text-slate-600">{pct}%</span>
+            </div>
+          </div>
+          <h2 className="text-xl font-bold text-slate-900 mb-2">Analyzing your home</h2>
+          <p className="text-sm text-slate-400 mb-8 max-w-xs leading-relaxed">Matching your inputs to build a prep strategy worth executing.</p>
+          <div className="w-full max-w-xs space-y-1.5">
+            {steps.map((s, i) => (
+              <div key={s} className={`flex items-center gap-3 py-1.5 px-3 rounded-lg transition-all duration-500 ${i <= step ? "opacity-100" : "opacity-20"}`}>
+                <div className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 text-white transition-all ${i < step ? "bg-emerald-500" : i === step ? "bg-amber-400" : "bg-slate-200"}`}>
+                  {i < step ? <Check /> : i === step ? <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'white', display: 'block' }} /> : null}
+                </div>
+                <span className={`text-xs text-left ${i <= step ? "text-slate-700" : "text-slate-400"}`}>{s}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    const CHECKLIST_SECTIONS = [
+      {
+        label: "Paint & Patch",
+        items: [
+          "Patch nail holes, dents, hairline cracks, and scuffed baseboards",
+          "Repaint walls that are dark, bright, stained, or uneven",
+          "Touch up trim, doors, and baseboards",
+          "Repaint ceilings if yellowed, water-marked, or shadowy",
+          "Use one clean, cohesive neutral palette throughout",
+          "Repaint the front door if faded or scratched",
+        ],
+      },
+      {
+        label: "Fix Neglect Signals",
+        items: [
+          "Tighten loose handles, knobs, towel bars, and cabinet pulls",
+          "Fix squeaky hinges and doors that don't close cleanly",
+          "Replace broken switch plates and outlet covers",
+          "Replace burned-out bulbs — use consistent warm lighting",
+          "Fix running toilets, loose toilet seats, dripping faucets, slow drains",
+          "Re-caulk around tubs, showers, and sinks if cracked or mildewed",
+          "Repair loose thresholds, sticking windows, torn screens",
+          "Repair minor drywall damage",
+        ],
+      },
+      {
+        label: "Lighting & Hardware",
+        items: [
+          "Replace dated vanity lights, chandeliers, or flush mounts",
+          "Swap harsh cool bulbs for consistent warm-white bulbs",
+          "Replace very dated cabinet hardware if kitchen or bath is otherwise decent",
+          "Update worn doorknobs if visibly mismatched or tarnished",
+          "Make sure all fixtures match room-to-room or feel intentional",
+        ],
+      },
+      {
+        label: "Kitchen",
+        items: [
+          "Repaint cabinets if dated or dingy but structurally fine",
+          "Replace old cabinet hardware",
+          "Touch up chipped laminate or wood edges",
+          "Replace stained or yellowed caulk",
+          "Replace any obviously broken appliance handle or panel",
+        ],
+      },
+      {
+        label: "Bathrooms",
+        items: [
+          "Re-caulk tub, shower, and sink edges",
+          "Re-grout or whiten stained grout",
+          "Replace old shower curtain, bath mats, and worn accessories",
+          "Touch up vanity paint",
+          "Replace dated mirror or vanity light if cheap and easy",
+          "Fix loose toilet, running toilet, or weak flush",
+          "Replace moldy vent covers",
+          "Make sure drains run well",
+        ],
+      },
+      {
+        label: "Flooring",
+        items: [
+          "Replace carpets if truly worn or stained",
+          "Refinish hardwood if badly scratched or dull and budget allows",
+          "Replace broken transition strips",
+          "Remove stained rugs that make buyers suspect damage underneath",
+        ],
+      },
+      {
+        label: "Curb Appeal",
+        items: [
+          "Refresh mulch",
+          "Trim shrubs and trees away from windows and paths",
+          "Remove dead plants and patch bare lawn spots if practical",
+          "Add simple potted plants at entry",
+          "Repaint or touch up mailbox, gate, and front railing",
+          "Replace worn house numbers",
+          "Make sure doorbell works",
+        ],
+      },
+      {
+        label: "Windows & Glass",
+        items: [
+          "Repair torn screens",
+          "Replace broken blinds",
+          "Remove heavy or dated curtains that block light",
+          "Make sure windows open smoothly",
+        ],
+      },
+      {
+        label: "Air Quality",
+        items: [
+          "Replace HVAC filter",
+          "Address visible mildew around windows or baths",
+        ],
+      },
+      {
+        label: "Exterior Details",
+        items: [
+          "Fix loose gate latch",
+          "Touch up peeling paint on trim",
+          "Replace rusted light fixture",
+          "Repair cracked welcome step",
+          "Replace missing fence boards",
+          "Tidy hose storage",
+          "Clear overflowing gutters and visible debris",
+          "Replace dead porch bulb",
+          "Remove chipped planters and obvious junk storage",
+        ],
+      },
+    ];
+
+    function CircleCheck({ done, onClick }) {
+      return (
+        <button onClick={onClick}
+          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${done ? "bg-slate-900 border-slate-900 text-white" : "border-slate-400 bg-white hover:border-slate-600"}`}>
+          {done && <Check />}
+        </button>
+      );
+    }
+
+    function ChecklistScreen() {
+      const allItems = CHECKLIST_SECTIONS.flatMap((sec, si) =>
+        sec.items.map((_, ii) => `${si}_${ii}`)
+      );
+      const [done, setDone] = useState([]);
+      const toggle = id => setDone(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
+      const pct = allItems.length > 0 ? Math.round((done.length / allItems.length) * 100) : 0;
+      return (
+        <div className="flex flex-col h-full">
+          <div className="flex-1">
+            <div className="text-center mb-4 pb-4 border-b border-slate-200">
+              <h2 className="text-xl font-bold text-slate-900 tracking-tight">Home Repair Checklist</h2>
+              <p className="text-xs text-slate-500 mt-2 leading-relaxed">This repair recommendation checklist was built for you based on the details you've shared so far. Add more information to refine it further.</p>
+              <div className="flex items-center gap-2 mt-3">
+                <div className="flex-1 h-1 bg-slate-100 rounded-full overflow-hidden">
+                  <div className="h-full bg-slate-900 rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
+                </div>
+                <span className="text-xs text-slate-400 tabular-nums shrink-0">{done.length}/{allItems.length}</span>
+              </div>
+            </div>
+            <div className="pb-6 space-y-4">
+              {CHECKLIST_SECTIONS.map((sec, si) => (
+                <div key={sec.label}>
+                  <div className="bg-slate-900 text-white text-center py-2 px-4 rounded-t-lg">
+                    <span className="text-xs font-bold uppercase tracking-widest">{sec.label}</span>
+                  </div>
+                  <div className="border border-slate-200 border-t-0 rounded-b-lg overflow-hidden">
+                    {sec.items.map((item, ii) => {
+                      const id = `${si}_${ii}`;
+                      const isDone = done.includes(id);
+                      const isLast = ii === sec.items.length - 1;
+                      return (
+                        <div key={id} onClick={() => toggle(id)}
+                          className={`flex items-center gap-3 px-3 py-2.5 cursor-pointer transition-colors ${!isLast ? "border-b border-slate-100" : ""} ${isDone ? "bg-slate-50" : "bg-white hover:bg-slate-50"}`}>
+                          <CircleCheck done={isDone} onClick={() => toggle(id)} />
+                          <span className={`text-sm leading-snug transition-all ${isDone ? "line-through text-slate-300" : "text-slate-700"}`}>{item}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="space-y-2 pb-6">
+              <button onClick={() => window.print()}
+                className="w-full flex items-center justify-center gap-2 bg-slate-900 text-white text-sm font-semibold py-3.5 rounded-lg hover:bg-slate-800 transition-colors">
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                Print Checklist
+              </button>
+              <button className="w-full flex items-center justify-center gap-2 border border-slate-200 text-slate-700 text-sm font-semibold py-3.5 rounded-lg hover:bg-slate-50 transition-colors">
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7m-9 5v6h4v-6m5 0h2a2 2 0 002-2V9a2 2 0 00-.586-1.414l-7-7a2 2 0 00-2.828 0l-7 7A2 2 0 003 9v10a2 2 0 002 2h2"/></svg>
+                Return to Dashboard
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [screen, setScreen] = useState("intro");
+      const [situation, setSituation] = useState({ goal: "", timeline: "", budget: "", occupancy: "" });
+      const [rooms, setRooms] = useState({});
+      const [issues, setIssues] = useState([]);
+      const [paintColors, setPaintColors] = useState("");
+      const nav = s => setScreen(s);
+      const idx = SCREENS.indexOf(screen);
+      const showProgress = !["intro", "analysis"].includes(screen);
+      return (
+        <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-white rounded-2xl shadow-lg flex flex-col overflow-hidden" style={{ minHeight: 800, maxHeight: "94vh" }}>
+            <div className="px-6 pt-6 pb-4 border-b border-slate-100 shrink-0">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 bg-slate-900 rounded-lg flex items-center justify-center shrink-0">
+                    <span className="text-white text-xs font-black">H</span>
+                  </div>
+                  <span className="text-sm font-bold text-slate-800 tracking-tight">HomeKey</span>
+                </div>
+                {screen === "intro" ? (
+                  <span className="text-xs text-blue-600 px-2 py-1">← Dashboard</span>
+                ) : screen !== "analysis" && (
+                  <button onClick={() => { if (idx > 0) setScreen(SCREENS[idx - 1]); }}
+                    className="text-xs text-slate-400 hover:text-slate-600 transition-colors px-2 py-1">
+                    ← Back
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto px-6 py-6">
+              {screen === "intro" && <IntroScreen onNext={() => nav("situation")} />}
+              {screen === "situation" && <SituationScreen onNext={() => nav("assessment")} data={situation} setData={setSituation} />}
+              {screen === "assessment" && <AssessmentScreen onNext={() => nav("analysis")} rooms={rooms} setRooms={setRooms} issues={issues} setIssues={setIssues} paintColors={paintColors} setPaintColors={setPaintColors} />}
+              {screen === "analysis" && <AnalysisScreen onNext={() => nav("checklist")} />}
+              {screen === "checklist" && <ChecklistScreen />}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+
+</html>
